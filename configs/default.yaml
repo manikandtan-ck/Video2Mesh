@@ -1,0 +1,29 @@
+input:
+  path: null
+output:
+  root: outputs
+  overwrite: false
+preprocessing:
+  keyframes: 16
+  resolution: 512
+  sampling: uniform
+reconstruction:
+  mode: placeholder
+  device: cpu
+  seed: 42
+pointcloud:
+  max_points: 200000
+  voxel_size: 0.01
+  remove_outliers: true
+meshing:
+  enabled: true
+  mode: poisson
+  depth: 8
+  export_formats:
+    - obj
+    - glb
+ui:
+  enabled: false
+debug:
+  verbose: false
+  keep_intermediate: true
