@@ -22,6 +22,7 @@ class InputCfg(BaseModel):
 class OutputCfg(BaseModel):
     root: Path = Path("outputs")
     overwrite: bool = False
+    explicit: bool = False
 
 
 class PreprocessingCfg(BaseModel):
