@@ -32,8 +32,8 @@ def test_end_to_end_placeholder(tmp_path, synthetic_frames, monkeypatch) -> None
     payload = json.loads(summary_path.read_text(encoding="utf-8"))
     assert payload["point_count"] <= 500
     assert payload["artifacts"]["pointcloud"].endswith("pointcloud.ply")
-    assert "preview" not in payload["artifacts"]
-    assert not (summary.run_dir / "preview.png").exists()
+    assert payload["artifacts"]["preview"].endswith("preview.png")
+    assert (summary.run_dir / "preview.png").exists()
     assert payload["errors"] == []
     assert [stage["name"] for stage in payload["stages"]] == [stage.name for stage in STAGE_SEQUENCE]
     statuses = {stage["name"]: stage["status"] for stage in payload["stages"]}
@@ -99,6 +99,59 @@ def test_default_meshing_path_exports_meshes(tmp_path, synthetic_frames, monkeyp
     assert (summary.run_dir / "mesh.obj").exists()
     assert (summary.run_dir / "mesh.glb").exists()
     assert payload["errors"] == []
+
+
+def test_dvlt_mode_falls_back_to_placeholder(tmp_path, synthetic_frames, monkeypatch) -> None:
+    pytest.importorskip("open3d")
+    monkeypatch.delenv("RECON_POC_ENABLE_OFFSCREEN_RENDER", raising=False)
+    cfg = load_config(
+        overrides={
+            "input.path": synthetic_frames,
+            "output.root": tmp_path / "run_dvlt_fallback",
+            "output.explicit": True,
+            "reconstruction.mode": "dvlt",
+            "preprocessing.keyframes": 3,
+            "preprocessing.resolution": 64,
+            "pointcloud.max_points": 300,
+            "pointcloud.voxel_size": 0.05,
+            "meshing.enabled": False,
+        }
+    )
+
+    summary = run_pipeline(cfg)
+    payload = json.loads((summary.run_dir / "run_summary.json").read_text(encoding="utf-8"))
+
+    assert (summary.run_dir / "pointcloud.ply").exists()
+    assert payload["config"]["reconstruction"]["mode"] == "dvlt"
+    assert payload["errors"] == []
+    assert any("falling back to placeholder" in warning for warning in payload["warnings"])
+
+
+def test_meshflow_mode_falls_back_to_open3d(tmp_path, synthetic_frames, monkeypatch) -> None:
+    pytest.importorskip("open3d")
+    monkeypatch.delenv("RECON_POC_ENABLE_OFFSCREEN_RENDER", raising=False)
+    cfg = load_config(
+        overrides={
+            "input.path": synthetic_frames,
+            "output.root": tmp_path / "run_meshflow_fallback",
+            "output.explicit": True,
+            "preprocessing.keyframes": 3,
+            "preprocessing.resolution": 64,
+            "pointcloud.max_points": 400,
+            "pointcloud.voxel_size": 0.05,
+            "pointcloud.remove_outliers": False,
+            "meshing.mode": "meshflow",
+            "meshing.depth": 4,
+        }
+    )
+
+    summary = run_pipeline(cfg)
+    payload = json.loads((summary.run_dir / "run_summary.json").read_text(encoding="utf-8"))
+
+    assert payload["config"]["meshing"]["mode"] == "meshflow"
+    assert payload["mesh_faces"] > 0
+    assert payload["errors"] == []
+    assert any("falling back to Open3D poisson" in warning for warning in payload["warnings"])
 
 
 def _write_tiny_video(tmp_path):

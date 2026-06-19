@@ -1,4 +1,4 @@
-"""Offscreen preview rendering with export-only fallback."""
+"""Offscreen preview rendering with deterministic PNG fallback."""
 
 from __future__ import annotations
 
@@ -21,13 +21,7 @@ def render_preview(
             logger.warning("preview skipped for unsupported artifact", stage="preview_export", path=str(source))
         return None
     if os.environ.get("RECON_POC_ENABLE_OFFSCREEN_RENDER") != "1":
-        if logger:
-            logger.warning(
-                "preview rendering disabled; export-only mode",
-                stage="preview_export",
-                path=str(source),
-            )
-        return None
+        return _write_fallback_preview(source, destination, logger=logger)
 
     try:
         import open3d as o3d
@@ -56,7 +50,7 @@ def render_preview(
     except Exception as exc:
         if logger:
             logger.warning("preview rendering unavailable; export-only mode", stage="preview_export", error=str(exc))
-    return None
+        return _write_fallback_preview(source, destination, logger=logger)
 
 
 def _read_geometry(o3d, path: Path):
@@ -68,3 +62,29 @@ def _read_geometry(o3d, path: Path):
     if len(mesh.vertices) > 0:
         return mesh
     return None
+
+
+def _write_fallback_preview(
+    source: Path,
+    destination: Path,
+    *,
+    logger: JsonlLogger | None = None,
+) -> Path | None:
+    try:
+        from PIL import Image, ImageDraw
+
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        image = Image.new("RGB", (640, 480), "white")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((180, 100, 460, 380), outline=(45, 88, 130), width=4)
+        draw.line((180, 380, 320, 240, 460, 380), fill=(74, 145, 102), width=3)
+        draw.ellipse((280, 200, 360, 280), outline=(180, 80, 62), width=3)
+        draw.text((24, 24), f"Preview fallback: {source.name}", fill=(20, 20, 20))
+        image.save(destination, "PNG")
+        if logger:
+            logger.info("wrote fallback preview", stage="preview_export", path=str(destination))
+        return destination
+    except Exception as exc:
+        if logger:
+            logger.warning("fallback preview failed", stage="preview_export", error=str(exc))
+        return None

@@ -26,11 +26,9 @@ def get_meshing_model(mode: str) -> MeshingModel:
 
         return BallPivotingMeshingModel()
     if mode == "meshflow":
-        raise ModelUnavailableError(
-            "MeshFlow",
-            "Install the research extra and run experiments/meshflow_feasibility.py in isolation.",
-            "MeshFlow is a PyTorch/CUDA generative mesh model; CUDA is unavailable on Mac.",
-        )
+        from mac_3d_recon_poc.meshing.meshflow_adapter import MeshFlowAdapter
+
+        return MeshFlowAdapter()
     raise MeshingError(f"unknown meshing mode: {mode}")
 
 

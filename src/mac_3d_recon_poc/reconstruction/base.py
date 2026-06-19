@@ -34,9 +34,7 @@ def get_reconstruction_model(mode: str) -> ReconstructionModel:
             "COLMAP is not bundled and CPU-only reconstruction can be slow on Mac.",
         )
     if mode == "dvlt":
-        raise ModelUnavailableError(
-            "DVLT",
-            "Install the research extra and run experiments/dvlt_feasibility.py in isolation.",
-            "DVLT expects PyTorch 2.5.1 with CUDA 12.4; CUDA is unavailable on Mac.",
-        )
+        from mac_3d_recon_poc.reconstruction.dvlt_adapter import DVLTAdapter
+
+        return DVLTAdapter()
     raise ReconstructionError(f"unknown reconstruction mode: {mode}")

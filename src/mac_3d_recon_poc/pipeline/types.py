@@ -56,6 +56,7 @@ class RunSummary:
     mesh_vertices: int | None = None
     mesh_faces: int | None = None
     peak_memory_mb: float | None = None
+    warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:

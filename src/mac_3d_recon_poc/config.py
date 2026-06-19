@@ -41,6 +41,9 @@ class PointCloudCfg(BaseModel):
     max_points: int = Field(default=200_000, gt=0)
     voxel_size: float = Field(default=0.01, gt=0)
     remove_outliers: bool = True
+    keep_largest_cluster: bool = False
+    cluster_eps: float = Field(default=0.08, gt=0)
+    min_cluster_points: int = Field(default=20, gt=0)
 
 
 class MeshingCfg(BaseModel):

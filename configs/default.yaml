@@ -15,6 +15,9 @@ pointcloud:
   max_points: 200000
   voxel_size: 0.01
   remove_outliers: true
+  keep_largest_cluster: false
+  cluster_eps: 0.08
+  min_cluster_points: 20
 meshing:
   enabled: true
   mode: poisson
